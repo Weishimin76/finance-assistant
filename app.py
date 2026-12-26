@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-AI驱动跨境财务管理平台 v9.1 - 优化升级版
+AI驱动跨境财务管理平台 v10.0 - 智能升级版
 核心升级：
-1. 延迟加载优化（AI引擎、报表生成器、平台费率库按需加载）
-2. 汇率数据缓存到session state
-3. 文件上传后操作引导区域
-4. 网络状态显示、关键汇率对、固定知识轮播高度
-5. AI对话"正在思考..."加载状态
-6. 增强错误处理
+1. 新增智能诊断模块 - 自动发现异常订单、利润黑洞、现金流风险
+2. 新增AI策略顾问 - 利润提升方案、平台对比模拟、定价策略
+3. 新增自动预警系统 - 利润下滑、退款异常、平台集中度实时监控
+4. 新增预测模拟引擎 - 销量预测、利润模拟、汇率对冲、敏感性分析
+5. 新增市场情报中心 - 竞品价格、政策影响、市场趋势、深度洞察
+6. 延迟加载优化 - 所有新模块按需加载，不影响启动速度
+7. 全异常处理 - 空数据/缺列/异常情况全部优雅降级
 """
 
 import streamlit as st
@@ -19,7 +20,7 @@ from datetime import datetime
 
 # ==================== 页面配置 ====================
 st.set_page_config(
-    page_title="AI驱动跨境财务管理平台 v9.1",
+    page_title="AI驱动跨境财务管理平台 v10.0",
     page_icon="◆",
     layout="wide",
     initial_sidebar_state="collapsed"
@@ -122,6 +123,46 @@ def _get_financial_knowledge():
     try:
         from financial_knowledge import search_knowledge, get_random_tip
         return {"search_knowledge": search_knowledge, "get_random_tip": get_random_tip}
+    except Exception:
+        return None
+
+def _get_smart_diagnosis():
+    """延迟加载智能诊断模块"""
+    try:
+        from smart_diagnosis import SmartDiagnosis
+        return SmartDiagnosis
+    except Exception:
+        return None
+
+def _get_strategy_advisor():
+    """延迟加载AI策略顾问模块"""
+    try:
+        from strategy_advisor import StrategyAdvisor
+        return StrategyAdvisor
+    except Exception:
+        return None
+
+def _get_auto_alert():
+    """延迟加载自动预警模块"""
+    try:
+        from auto_alert import AutoAlertSystem
+        return AutoAlertSystem
+    except Exception:
+        return None
+
+def _get_forecast_engine():
+    """延迟加载预测模拟引擎"""
+    try:
+        from forecast_engine import ForecastEngine
+        return ForecastEngine
+    except Exception:
+        return None
+
+def _get_market_intelligence():
+    """延迟加载市场情报模块"""
+    try:
+        from market_intelligence import MarketIntelligence
+        return MarketIntelligence
     except Exception:
         return None
 
@@ -2121,13 +2162,18 @@ def main():
         st.session_state.is_processing = False
         st.rerun()
 
-    # ---- 主内容区（5个Tab）----
-    tab1, tab2, tab3, tab4, tab5 = st.tabs([
-        "智能工作台",
-        "AI财务助手",
-        "平台费率",
-        "税费计算",
-        "汇率工具"
+    # ---- 主内容区（10个Tab）----
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10 = st.tabs([
+        "📊 智能工作台",
+        "🤖 AI财务助手",
+        "💰 平台费率",
+        "🧮 税费计算",
+        "💱 汇率工具",
+        "🔍 智能诊断",
+        "📈 AI策略顾问",
+        "🔔 自动预警",
+        "🔮 预测模拟",
+        "🌐 市场情报"
     ])
 
     with tab1:
@@ -2144,6 +2190,568 @@ def main():
 
     with tab5:
         show_exchange_tools()
+
+    with tab6:
+        show_smart_diagnosis()
+
+    with tab7:
+        show_strategy_advisor()
+
+    with tab8:
+        show_auto_alert()
+
+    with tab9:
+        show_forecast_simulation()
+
+    with tab10:
+        show_market_intelligence()
+
+
+# ==================== 智能诊断页面 ====================
+def show_smart_diagnosis():
+    """智能诊断页面"""
+    st.markdown("## 🔍 智能财务诊断")
+    st.caption("自动分析数据异常、利润黑洞和现金流风险")
+
+    df = st.session_state.parsed_data
+    if df is None or len(df) == 0:
+        st.info("📁 请先在「智能工作台」上传财务数据，即可获得智能诊断分析")
+        return
+
+    DiagnosisClass = _get_smart_diagnosis()
+    if DiagnosisClass is None:
+        st.error("智能诊断模块加载失败，请刷新页面重试")
+        return
+
+    try:
+        diag = DiagnosisClass(df)
+        report = diag.run_full_diagnosis()
+
+        # ---- 诊断概览 ----
+        anomaly = report.get("异常订单", {})
+        blackholes = report.get("利润黑洞", {})
+        cashflow = report.get("现金流风险", {})
+
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            anomaly_count = anomaly.get("异常订单数", 0)
+            st.metric("⚠️ 异常订单", f"{anomaly_count} 条")
+        with col2:
+            bh_list = blackholes.get("黑洞列表", [])
+            st.metric("🕳️ 利润黑洞", f"{len(bh_list)} 项")
+        with col3:
+            risk_level = cashflow.get("风险等级", "低")
+            risk_color = "🔴" if risk_level == "高" else "🟡" if risk_level == "中" else "🟢"
+            st.metric(f"{risk_color} 现金流风险", f"{risk_level}风险")
+
+        st.divider()
+
+        # ---- 异常订单详情 ----
+        with st.expander(f"⚠️ 异常订单详情（{anomaly_count}条）", expanded=False):
+            type_stats = anomaly.get("异常类型统计", {})
+            if type_stats:
+                cols = st.columns(len(type_stats))
+                for i, (k, v) in enumerate(type_stats.items()):
+                    with cols[i % len(cols)]:
+                        st.metric(k, v)
+
+            anomaly_orders = anomaly.get("异常订单列表", [])
+            if anomaly_orders:
+                import pandas as pd
+                adf = pd.DataFrame(anomaly_orders)
+                st.dataframe(adf, use_container_width=True, hide_index=True)
+            else:
+                st.success("✅ 未发现明显异常订单")
+
+        # ---- 利润黑洞详情 ----
+        with st.expander(f"🕳️ 利润黑洞分析（{len(bh_list)}项）", expanded=False):
+            if bh_list:
+                for bh in bh_list:
+                    with st.container():
+                        st.markdown(f"**{bh.get('类型', '')} - {bh.get('名称', '')}**")
+                        st.caption(f"影响金额：{bh.get('影响金额', 0):,.2f} 元")
+                        st.info(f"💡 {bh.get('建议', '')}")
+            else:
+                st.success("✅ 利润结构健康，未发现明显黑洞")
+
+        # ---- 现金流风险详情 ----
+        with st.expander(f"💸 现金流风险评估", expanded=False):
+            risk_items = cashflow.get("风险项列表", [])
+            if risk_items:
+                for item in risk_items:
+                    severity = item.get("严重程度", "低")
+                    icon = "🔴" if severity == "高" else "🟡" if severity == "中" else "🟢"
+                    st.markdown(f"{icon} **{item.get('标题', '')}**（{severity}）")
+                    st.caption(item.get("详情", ""))
+            else:
+                st.success("✅ 现金流状况良好")
+
+            suggestions = cashflow.get("建议", [])
+            if suggestions:
+                st.markdown("### 📋 优化建议")
+                for s in suggestions:
+                    st.markdown(f"- {s}")
+
+    except Exception as e:
+        st.error(f"诊断分析出错：{str(e)}")
+
+
+# ==================== AI策略顾问页面 ====================
+def show_strategy_advisor():
+    """AI策略顾问页面"""
+    st.markdown("## 📈 AI策略顾问")
+    st.caption("智能生成利润提升方案、平台选择建议和定价策略")
+
+    df = st.session_state.parsed_data
+    AdvisorClass = _get_strategy_advisor()
+    if AdvisorClass is None:
+        st.error("策略顾问模块加载失败，请刷新页面重试")
+        return
+
+    try:
+        advisor = AdvisorClass(df)
+
+        tab_a, tab_b, tab_c = st.tabs(["🎯 利润提升方案", "🏪 平台对比模拟", "💲 定价策略分析"])
+
+        with tab_a:
+            strategies = advisor.profit_boost_strategies()
+            top5 = advisor.get_top_recommendations(5)
+
+            st.markdown("### 🏆 Top 5 优先建议")
+            for i, s in enumerate(top5[:5], 1):
+                with st.container():
+                    col1, col2, col3 = st.columns([3, 2, 2])
+                    with col1:
+                        st.markdown(f"**{i}. {s.get('方案名称', '')}**")
+                        st.caption(s.get('具体建议', ''))
+                    with col2:
+                        st.metric("预期收益", f"{s.get('预期收益', 0):,.0f} 元")
+                    with col3:
+                        diff = s.get('实施难度', '中')
+                        st.metric("实施难度", diff)
+                st.divider()
+
+            with st.expander("查看全部方案", expanded=False):
+                for s in strategies:
+                    st.markdown(f"**{s.get('方案名称', '')}**")
+                    st.caption(f"预期收益：{s.get('预期收益', 0):,.0f} 元 | 实施难度：{s.get('实施难度', '中')} | 优先级：{s.get('优先级', '中')}")
+                    st.info(s.get('具体建议', ''))
+
+        with tab_b:
+            st.markdown("### 🏪 平台收益对比模拟")
+            sim_result = advisor.platform_comparison_simulation()
+            if sim_result:
+                import pandas as pd
+                sdf = pd.DataFrame(sim_result)
+                display_cols = ["平台名称", "预估佣金率", "预估净利润", "净利润率", "推荐指数"]
+                available_cols = [c for c in display_cols if c in sdf.columns]
+                st.dataframe(
+                    sdf[available_cols],
+                    use_container_width=True,
+                    hide_index=True,
+                    column_config={
+                        "预估佣金率": st.column_config.NumberColumn(format="%.1f%%"),
+                        "净利润率": st.column_config.NumberColumn(format="%.1f%%"),
+                        "推荐指数": st.column_config.ProgressColumn(min_value=0, max_value=100),
+                    }
+                )
+            else:
+                st.info("上传数据后可查看平台对比分析")
+
+        with tab_c:
+            st.markdown("### 💲 定价策略分析")
+            sku_list = advisor.sku_list if hasattr(advisor, 'sku_list') else []
+            if sku_list:
+                selected_sku = st.selectbox("选择SKU分析", sku_list[:20])
+                pricing = advisor.pricing_strategy(selected_sku)
+                if pricing:
+                    col1, col2, col3 = st.columns(3)
+                    with col1:
+                        st.metric("当前均价", f"{pricing.get('当前均价', 0):,.2f} 元")
+                    with col2:
+                        price_range = pricing.get('建议价格区间', [0, 0])
+                        st.metric("建议价格区间", f"{price_range[0]:,.0f} - {price_range[1]:,.0f}")
+                    with col3:
+                        elasticity = pricing.get('价格弹性分析', 0)
+                        st.metric("价格弹性", f"{elasticity:.2f}")
+
+                    competitor = pricing.get('竞品参考', {})
+                    if competitor:
+                        st.markdown("#### 🆚 竞品参考价位")
+                        st.write(competitor)
+            else:
+                st.info("上传包含SKU的数据后可查看定价分析")
+
+    except Exception as e:
+        st.error(f"策略分析出错：{str(e)}")
+
+
+# ==================== 自动预警页面 ====================
+def show_auto_alert():
+    """自动预警页面"""
+    st.markdown("## 🔔 自动化预警中心")
+    st.caption("实时监控利润下滑、退款异常、平台集中度等风险")
+
+    df = st.session_state.parsed_data
+    AlertClass = _get_auto_alert()
+    if AlertClass is None:
+        st.error("预警模块加载失败，请刷新页面重试")
+        return
+
+    try:
+        rt = _get_realtime_data()
+        exchange_rates = rt.get('get_exchange_rates', lambda: {})() if rt else {}
+
+        alert_system = AlertClass(df, exchange_rates)
+        alerts = alert_system.check_all_alerts()
+        summary = alert_system.get_alert_summary()
+
+        # ---- 预警统计 ----
+        col1, col2, col3, col4 = st.columns(4)
+        with col1:
+            st.metric("🔴 高危预警", summary.get("高危数量", 0))
+        with col2:
+            st.metric("🟡 中危预警", summary.get("中危数量", 0))
+        with col3:
+            st.metric("🟢 低危预警", summary.get("低危数量", 0))
+        with col4:
+            st.metric("📊 预警总数", summary.get("总预警数", 0))
+
+        st.divider()
+
+        # ---- 预警列表 ----
+        if not alerts:
+            st.success("🎉 当前无任何预警，财务状况良好！")
+            return
+
+        # 按严重程度排序
+        severity_order = {"高": 0, "中": 1, "低": 2}
+        alerts_sorted = sorted(alerts, key=lambda x: severity_order.get(x.get("严重程度", "低"), 3))
+
+        filter_severity = st.multiselect("筛选预警级别", ["高", "中", "低"], default=["高", "中", "低"])
+        filtered = [a for a in alerts_sorted if a.get("严重程度") in filter_severity]
+
+        st.markdown(f"### 📋 预警列表（{len(filtered)}条）")
+        for alert in filtered:
+            severity = alert.get("严重程度", "低")
+            icon = "🔴" if severity == "高" else "🟡" if severity == "中" else "🟢"
+            alert_type = alert.get("预警类型", "")
+            title = alert.get("标题", "")
+            detail = alert.get("详情", "")
+            suggestion = alert.get("建议措施", "")
+            alert_time = alert.get("时间", "")
+
+            with st.expander(f"{icon} [{severity}] {alert_type} - {title}", expanded=(severity == "高")):
+                st.markdown(f"**详情：** {detail}")
+                if suggestion:
+                    st.info(f"💡 **建议措施：** {suggestion}")
+                if alert_time:
+                    st.caption(f"检测时间：{alert_time}")
+
+    except Exception as e:
+        st.error(f"预警检测出错：{str(e)}")
+
+
+# ==================== 预测模拟页面 ====================
+def show_forecast_simulation():
+    """预测模拟页面"""
+    st.markdown("## 🔮 预测与模拟引擎")
+    st.caption("销量预测、利润模拟、汇率对冲和敏感性分析")
+
+    df = st.session_state.parsed_data
+    ForecastClass = _get_forecast_engine()
+    if ForecastClass is None:
+        st.error("预测引擎模块加载失败，请刷新页面重试")
+        return
+
+    try:
+        engine = ForecastClass(df)
+
+        tab_f1, tab_f2, tab_f3, tab_f4 = st.tabs(["📊 销量预测", "💹 利润模拟", "💱 汇率对冲", "🎯 敏感性分析"])
+
+        with tab_f1:
+            st.markdown("### 📊 销量预测")
+            col_a, col_b = st.columns(2)
+            with col_a:
+                forecast_days = st.slider("预测天数", 7, 90, 30, key="forecast_days")
+            with col_b:
+                forecast_method = st.selectbox("预测方法", ["加权移动平均", "简单移动平均"], key="forecast_method")
+                method = "weighted" if "加权" in forecast_method else "simple"
+
+            if df is not None and len(df) > 0:
+                result = engine.sales_forecast(days=forecast_days, method=method)
+
+                col1, col2, col3 = st.columns(3)
+                with col1:
+                    total_qty = sum(result.get("预测销量列表", []))
+                    st.metric("预测总销量", f"{total_qty:,.0f}")
+                with col2:
+                    total_amount = sum(result.get("预测金额列表", []))
+                    st.metric("预测总金额", f"{total_amount:,.0f} 元")
+                with col3:
+                    st.metric("预测方法", result.get("方法说明", ""))
+
+                # 图表数据
+                import pandas as pd
+                dates = result.get("预测日期列表", [])
+                qty = result.get("预测销量列表", [])
+                upper = result.get("置信区间上限", [])
+                lower = result.get("置信区间下限", [])
+                if dates and qty:
+                    chart_df = pd.DataFrame({
+                        "日期": dates,
+                        "预测销量": qty,
+                        "上限": upper if upper else qty,
+                        "下限": lower if lower else qty,
+                    })
+                    st.line_chart(chart_df.set_index("日期"))
+            else:
+                st.info("上传数据后可查看销量预测")
+
+        with tab_f2:
+            st.markdown("### 💹 利润模拟")
+            st.caption("调整参数观察利润变化")
+
+            col1, col2, col3, col4 = st.columns(4)
+            with col1:
+                commission_chg = st.slider("佣金率变化(%)", -20, 20, 0, key="sim_commission")
+            with col2:
+                refund_chg = st.slider("退款率变化(%)", -50, 50, 0, key="sim_refund")
+            with col3:
+                fx_chg = st.slider("汇率波动(%)", -10, 10, 0, key="sim_fx")
+            with col4:
+                price_chg = st.slider("价格调整(%)", -20, 20, 0, key="sim_price")
+
+            params = {
+                "佣金率变化": commission_chg / 100,
+                "退款率变化": refund_chg / 100,
+                "汇率波动": fx_chg / 100,
+                "价格调整": price_chg / 100,
+            }
+            sim = engine.profit_simulation(params)
+
+            c1, c2, c3 = st.columns(3)
+            with c1:
+                st.metric("基准利润", f"{sim.get('基准利润', 0):,.2f} 元")
+            with c2:
+                st.metric("模拟利润", f"{sim.get('模拟利润', 0):,.2f} 元")
+            with c3:
+                delta = sim.get('利润变化', 0)
+                pct = sim.get('利润变化率', 0) * 100
+                delta_str = f"+{delta:,.2f}" if delta >= 0 else f"{delta:,.2f}"
+                pct_str = f"+{pct:.1f}%" if pct >= 0 else f"{pct:.1f}%"
+                st.metric("利润变化", delta_str, pct_str)
+
+            weights = sim.get("各参数影响权重", {})
+            if weights:
+                st.markdown("#### 参数影响权重")
+                import pandas as pd
+                wdf = pd.DataFrame(list(weights.items()), columns=["参数", "影响权重"])
+                st.bar_chart(wdf.set_index("参数"))
+
+        with tab_f3:
+            st.markdown("### 💱 汇率对冲分析")
+            rt = _get_realtime_data()
+            current_rates = rt.get('get_exchange_rates', lambda: {})() if rt else {}
+            hedging = engine.exchange_rate_hedging(current_rates)
+
+            col1, col2, col3 = st.columns(3)
+            with col1:
+                st.metric("总风险敞口", f"{hedging.get('总风险敞口', 0):,.2f} 元")
+            with col2:
+                ratio = hedging.get("建议对冲比例", 0) * 100
+                st.metric("建议对冲比例", f"{ratio:.1f}%")
+            with col3:
+                st.metric("对冲成本估算", f"{hedging.get('对冲成本估算', 0):,.2f} 元/年")
+
+            scenarios = hedging.get("三种情景分析", {})
+            if scenarios:
+                st.markdown("#### 三种情景分析")
+                s_col1, s_col2, s_col3 = st.columns(3)
+                with s_col1:
+                    opt = scenarios.get("乐观", {})
+                    st.metric("😊 乐观", f"{opt.get('利润影响', 0):,.2f} 元")
+                with s_col2:
+                    neu = scenarios.get("中性", {})
+                    st.metric("😐 中性", f"{neu.get('利润影响', 0):,.2f} 元")
+                with s_col3:
+                    pes = scenarios.get("悲观", {})
+                    st.metric("😟 悲观", f"{pes.get('利润影响', 0):,.2f} 元")
+
+        with tab_f4:
+            st.markdown("### 🎯 敏感性分析 (What-If)")
+            scenario_map = {
+                "售价上涨10%": "price_up",
+                "售价下降10%": "price_down",
+                "佣金率上升5%": "commission_up",
+                "退款率上升10%": "refund_up",
+                "汇率上升5%": "fx_up",
+                "汇率下降5%": "fx_down",
+                "物流成本上升10%": "shipping_up",
+                "销量增长10%": "volume_up",
+                "销量下降10%": "volume_down",
+            }
+            selected = st.selectbox("选择情景", list(scenario_map.keys()), key="whatif_scenario")
+            result = engine.what_if_analysis(scenario_map[selected])
+
+            c1, c2, c3, c4 = st.columns(4)
+            with c1:
+                st.metric("变动因素", result.get("变动因素", ""))
+            with c2:
+                chg = result.get("变动幅度", 0) * 100
+                st.metric("变动幅度", f"{chg:+.1f}%")
+            with c3:
+                impact = result.get("利润影响", 0)
+                st.metric("利润影响", f"{impact:+,.2f} 元")
+            with c4:
+                st.metric("弹性系数", f"{result.get('弹性系数', 0):.2f}")
+
+            st.info(result.get("场景描述", ""))
+
+    except Exception as e:
+        st.error(f"预测模拟出错：{str(e)}")
+
+
+# ==================== 市场情报页面 ====================
+def show_market_intelligence():
+    """市场情报页面"""
+    st.markdown("## 🌐 市场情报中心")
+    st.caption("竞品价格监控、政策影响评估、市场趋势分析")
+
+    df = st.session_state.parsed_data
+    IntelClass = _get_market_intelligence()
+    if IntelClass is None:
+        st.error("市场情报模块加载失败，请刷新页面重试")
+        return
+
+    try:
+        intel = IntelClass(df)
+
+        tab_m1, tab_m2, tab_m3, tab_m4 = st.tabs(["🆚 竞品价格", "📜 政策影响", "📈 市场趋势", "💡 市场洞察"])
+
+        with tab_m1:
+            st.markdown("### 🆚 竞品价格分析")
+            categories = intel.get_supported_categories() if hasattr(intel, 'get_supported_categories') else ["电子产品", "服装", "家居", "美妆"]
+            selected_cat = st.selectbox("选择品类", categories, key="comp_price_cat")
+            analysis = intel.competitor_price_analysis(selected_cat)
+
+            col1, col2, col3 = st.columns(3)
+            with col1:
+                st.metric("自身均价", f"{analysis.get('自身均价', 0):,.2f} 元")
+            with col2:
+                rng = analysis.get("竞品均价区间", [0, 0])
+                st.metric("竞品均价区间", f"{rng[0]:,.0f} - {rng[1]:,.0f} 元")
+            with col3:
+                st.metric("价格定位", analysis.get("价格定位", "中端"))
+
+            suggestions = analysis.get("竞争建议", [])
+            if suggestions:
+                st.markdown("#### 💡 竞争建议")
+                for s in suggestions:
+                    st.markdown(f"- {s}")
+
+        with tab_m2:
+            st.markdown("### 📜 政策影响评估")
+            regions = intel.get_supported_regions() if hasattr(intel, 'get_supported_regions') else ["欧盟", "美国", "英国", "日本", "东南亚"]
+            selected_region = st.selectbox("选择地区", regions, key="policy_region")
+            policy = intel.policy_impact_assessment(selected_region)
+
+            impact = policy.get("影响程度", "中")
+            impact_color = "🔴 高" if impact == "高" else "🟡 中" if impact == "中" else "🟢 低"
+            st.metric("整体影响程度", impact_color)
+
+            policy_list = policy.get("政策列表", [])
+            if policy_list:
+                st.markdown("#### 📋 相关政策")
+                for p in policy_list:
+                    with st.expander(f"{p.get('政策名称', '')}（{p.get('生效时间', '')}）"):
+                        st.markdown(f"**影响程度：** {p.get('影响程度', '')}")
+                        st.markdown(f"**政策要点：** {p.get('政策要点', '')}")
+                        affected = p.get('受影响品类', [])
+                        if affected:
+                            st.markdown(f"**受影响品类：** {', '.join(affected)}")
+                        suggestion = p.get('应对建议', '')
+                        if suggestion:
+                            st.info(f"💡 {suggestion}")
+
+            suggestions = policy.get("应对建议", [])
+            if suggestions:
+                st.markdown("#### 🛡️ 总体应对建议")
+                for s in suggestions:
+                    st.markdown(f"- {s}")
+
+        with tab_m3:
+            st.markdown("### 📈 市场趋势分析")
+            categories2 = intel.get_supported_categories() if hasattr(intel, 'get_supported_categories') else ["电子产品", "服装", "家居", "美妆"]
+            selected_cat2 = st.selectbox("选择品类", categories2, key="trend_cat")
+            trend = intel.market_trend_analysis(selected_cat2)
+
+            direction = trend.get("趋势方向", "稳定")
+            growth = trend.get("增长率", 0) * 100
+            col1, col2 = st.columns(2)
+            with col1:
+                trend_icon = "📈" if direction == "增长" else "📉" if direction == "下降" else "➡️"
+                st.metric(f"{trend_icon} 趋势方向", direction)
+            with col2:
+                growth_str = f"+{growth:.1f}%" if growth >= 0 else f"{growth:.1f}%"
+                st.metric("年度增长率", growth_str)
+
+            drivers = trend.get("驱动因素", [])
+            if drivers:
+                st.markdown("#### 🚀 驱动因素")
+                for d in drivers:
+                    st.markdown(f"- {d}")
+
+            seasonal = trend.get("季节性提示", "")
+            if seasonal:
+                st.info(f"📅 季节性提示：{seasonal}")
+
+            opportunities = trend.get("机会点", [])
+            risks = trend.get("风险点", [])
+            if opportunities or risks:
+                oc, rc = st.columns(2)
+                with oc:
+                    st.markdown("#### ✨ 机会点")
+                    for o in opportunities:
+                        st.markdown(f"- {o}")
+                with rc:
+                    st.markdown("#### ⚠️ 风险点")
+                    for r in risks:
+                        st.markdown(f"- {r}")
+
+            # 平台趋势对比
+            st.divider()
+            st.markdown("### 🏪 平台趋势对比")
+            platform_trends = intel.platform_trend_comparison()
+            if platform_trends:
+                import pandas as pd
+                pdf = pd.DataFrame(platform_trends)
+                display_cols = ["平台名称", "热度指数", "增长趋势", "竞争程度", "推荐指数"]
+                avail_cols = [c for c in display_cols if c in pdf.columns]
+                st.dataframe(
+                    pdf[avail_cols],
+                    use_container_width=True,
+                    hide_index=True,
+                    column_config={
+                        "热度指数": st.column_config.ProgressColumn(min_value=0, max_value=100),
+                        "推荐指数": st.column_config.ProgressColumn(min_value=0, max_value=100),
+                    }
+                )
+
+        with tab_m4:
+            st.markdown("### 💡 市场洞察")
+            insights = intel.get_market_insights(8)
+            for i, ins in enumerate(insights, 1):
+                impact = ins.get("影响程度", "中")
+                icon = "🔴" if impact == "高" else "🟡" if impact == "中" else "🟢"
+                with st.expander(f"{icon} [{impact}] {i}. {ins.get('洞察标题', '')}"):
+                    st.markdown(ins.get("详细内容", ""))
+                    action = ins.get("行动建议", "")
+                    if action:
+                        st.info(f"🎯 行动建议：{action}")
+
+    except Exception as e:
+        st.error(f"市场情报分析出错：{str(e)}")
 
 
 # ==================== 启动 ====================
